@@ -1,5 +1,11 @@
 # @tabulator-manager/core
 
+## 1.1.1
+
+### Patch Changes
+
+- Switch npm publish workflow (`publish-core.yml`) to manual `workflow_dispatch` triggers and verify CI subpath/parity resolution.
+
 ## 1.1.0
 
 ### Minor Changes

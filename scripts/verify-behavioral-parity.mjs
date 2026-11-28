@@ -18,11 +18,24 @@ async function loadEsbuild() {
     path.join(ROOT, "packages/core/node_modules/tsup/package.json"),
   ]) {
     if (!fs.existsSync(anchor)) continue;
-    try {
-      const req = createRequire(anchor);
-      return req("esbuild");
-    } catch {
-      // try next anchor
+    for (const candidate of [anchor, fs.realpathSync(anchor)]) {
+      try {
+        const req = createRequire(candidate);
+        return req("esbuild");
+      } catch {
+        // try next resolution anchor
+      }
+    }
+  }
+  const pnpmDir = path.join(ROOT, "node_modules/.pnpm");
+  if (fs.existsSync(pnpmDir)) {
+    const esbuildEntry = fs.readdirSync(pnpmDir).find((dir) => dir.startsWith("esbuild@"));
+    if (esbuildEntry) {
+      const mainPath = path.join(pnpmDir, esbuildEntry, "node_modules/esbuild/lib/main.js");
+      if (fs.existsSync(mainPath)) {
+        const req = createRequire(import.meta.url);
+        return req(mainPath);
+      }
     }
   }
   throw new Error("Unable to locate esbuild in workspace dependencies.");

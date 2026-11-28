@@ -150,6 +150,7 @@ export interface TabulatorCellLike {
   getElement(): HTMLElement;
   getColumn(): TabulatorColumnLike;
   getRow(): TabulatorRowLike;
+  getTable?(): TabulatorLike;
 }
 
 export interface TabulatorRowLike {
@@ -174,6 +175,7 @@ export interface TabulatorColumnLike {
 }
 
 export interface TabulatorLike {
+  element?: HTMLElement;
   destroy(): void;
   setData?(data?: unknown): Promise<void> | void;
   getData?(): TableRow[];

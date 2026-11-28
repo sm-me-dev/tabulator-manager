@@ -75,6 +75,7 @@ test.describe("Pages Interactive Feature Explorer (Subpath Production Build)", (
     // 3. RTL, Interactive Jalali Picker & Leap-Year Esfand Preset + View Mode
     await page.locator('[data-range="۱۴۰۳/۱۲/۲۹ تا ۱۴۰۳/۱۲/۳۰"]').click();
     await expect(page.locator("#debug-gregorian")).toContainText("2025-03-19 → 2025-03-20");
+    await expect(page.locator("#jalali-table-container")).toContainText("1 مورد یافت شد");
     await expect(page.locator("#jalali-table-container")).toContainText("Elena Rad");
 
     await page.locator('[data-range="۱۴۰۳/۰۹/۰۱ تا ۱۴۰۳/۰۸/۰۱"]').click();
@@ -93,7 +94,10 @@ test.describe("Pages Interactive Feature Explorer (Subpath Production Build)", (
 
     // 5. Operational Workflows: recursive inline table, toggle, locked #1005 403 error, reset
     const opsFirstRow = page.locator("#operations-table-container .tabulator-row").first();
-    await opsFirstRow.locator("button:has-text('Items')").click();
+    await opsFirstRow.scrollIntoViewIfNeeded();
+    const itemsBtn = opsFirstRow.locator("button:has-text('Items')");
+    await expect(itemsBtn).toBeVisible();
+    await itemsBtn.click();
     await expect(page.locator(".tbl-mgr-recursive-inline-table")).toContainText("SKU-1001-1");
     await page.locator(".tm-modal-close").click();
 

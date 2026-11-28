@@ -1,6 +1,12 @@
-# Tabulator Manager v1.1.0
+# Tabulator Manager v1.1.1
 
-Full feature parity release across `@tabulator-manager/core`, `tabulator-manager/laravel`, the GitHub Pages Interactive Feature Explorer (`apps/demo`), and the Render Laravel 12 API (`apps/laravel-demo`).
+Release `v1.1.1` builds on `v1.1.0` full feature parity with CI/CD reliability fixes and manual npm publishing control:
+
+- **Manual npm publishing**: `.github/workflows/publish-core.yml` now runs strictly on manual `workflow_dispatch` triggers instead of firing automatically on tag pushes.
+- **GitHub Pages subpath normalization**: Fixed trailing-slash handling between `actions/configure-pages` (`base_path` without trailing `/`), `apps/demo/vite.config.ts`, and `.github/workflows/pages.yml`.
+- **Behavioral Parity CI fix**: Resolved pnpm symlinked `esbuild` resolution (`fs.realpathSync` + `.pnpm` store lookup) in `scripts/verify-behavioral-parity.mjs`.
+
+Full `v1.1.0` capabilities included in this release:
 
 ## Highlights
 
@@ -23,4 +29,4 @@ Full feature parity release across `@tabulator-manager/core`, `tabulator-manager
 
 - **GitHub Pages**: Deploys automatically on push to `main` via `.github/workflows/pages.yml` using repository subpath `VITE_BASE_PATH`.
 - **Render**: Blueprint in root `render.yaml` deploys service `tabulator-manager` from `apps/laravel-demo/Dockerfile` (no `sync: false` secrets required; `APP_KEY` uses `generateValue: true`).
-- **npm & Packagist**: Automated workflows (`publish-core.yml`, `publish-laravel.yml`) verify tarballs/tests on tag push; first-time publishing requires npm Trusted Publisher (OIDC) registration for `@tabulator-manager/core` and Packagist split repo/secrets (`LARAVEL_SPLIT_REPO`, `SPLIT_TOKEN`, `PACKAGIST_TOKEN`) for `tabulator-manager/laravel`.
+- **npm & Packagist**: `@tabulator-manager/core` publishing (`publish-core.yml`) is manually triggered via `workflow_dispatch` (never auto-runs on tag push), supporting local or OIDC Trusted Publishing with provenance. `tabulator-manager/laravel` Packagist updates run via `publish-laravel.yml` once maintainer configures `LARAVEL_SPLIT_REPO`, `SPLIT_TOKEN`, and `PACKAGIST_TOKEN`.

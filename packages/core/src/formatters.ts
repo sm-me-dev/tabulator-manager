@@ -170,7 +170,7 @@ export function convertViewportPositionToContainingBlock(params: {
  * HTML escaping, strict URL scheme validation, and null/malformed guards.
  */
 export function createBuiltinFormatters(
-  getContext: () => FormatterRuntimeContext
+  getContext: (cell?: TabulatorCellLike) => FormatterRuntimeContext
 ): Record<string, (cell: TabulatorCellLike, params?: Record<string, unknown>) => unknown> {
   const plaintext = (cell: TabulatorCellLike): unknown => {
     const colDef = cell.getColumn().getDefinition();
@@ -226,7 +226,7 @@ export function createBuiltinFormatters(
     const hasCondition = typeof params.condition === "string" && params.condition in rowData;
     const makeLink = !hasCondition || Boolean(rowData[String(params.condition)]);
     if (params.isLink && makeLink && typeof params.route === "string") {
-      const ctx = getContext();
+      const ctx = getContext(cell);
       const paramName = typeof params.route_param === "string" ? params.route_param : "id";
       const safeHref = interpolateRoute(params.route, relObj, ctx.baseUrl, paramName);
       if (safeHref) {
@@ -281,7 +281,7 @@ export function createBuiltinFormatters(
     const val = normalizeText(cell.getValue());
     if (!val) return "---";
     const prefix = typeof params === "string" ? params : String((params as Record<string, unknown>)?.route ?? "");
-    return renderSafeLink(`${prefix}${encodeURIComponent(val)}`, val, getContext().baseUrl);
+    return renderSafeLink(`${prefix}${encodeURIComponent(val)}`, val, getContext(cell).baseUrl);
   };
 
   const productDocLink = (cell: TabulatorCellLike, params: unknown = ""): string => {
@@ -289,11 +289,11 @@ export function createBuiltinFormatters(
     const val = normalizeText(cell.getValue());
     if (!val) return "---";
     const prefix = typeof params === "string" ? params : String((params as Record<string, unknown>)?.route ?? "");
-    return renderSafeLink(`${prefix}${encodeURIComponent(String(rowData.id ?? ""))}`, val, getContext().baseUrl);
+    return renderSafeLink(`${prefix}${encodeURIComponent(String(rowData.id ?? ""))}`, val, getContext(cell).baseUrl);
   };
 
   const providerView = (cell: TabulatorCellLike, params: Record<string, unknown> = {}): unknown => {
-    const ctx = getContext();
+    const ctx = getContext(cell);
     if (ctx.hooks?.provider_view) {
       return ctx.hooks.provider_view(cell, params, ctx);
     }
@@ -348,7 +348,7 @@ export function createBuiltinFormatters(
     if (val && typeof val === "object" && "id" in val) {
       val = (val as Record<string, unknown>).id;
     }
-    const ctx = getContext();
+    const ctx = getContext(cell);
     const choices = (ctx.currentResponse[`${field}_choices`] ??
       (ctx.currentResponse.choices as Record<string, unknown> | undefined)?.[field]) as
       | Array<{ id: unknown; title?: string; text?: string; className?: string }>
@@ -401,7 +401,7 @@ export function createBuiltinFormatters(
       const safeHref = interpolateRoute(
         params.route,
         rowData,
-        getContext().baseUrl,
+        getContext(cell).baseUrl,
         String(params.route_param ?? "id")
       );
       if (safeHref) {
@@ -428,17 +428,18 @@ export function createBuiltinFormatters(
 
   const banner = (cell: TabulatorCellLike): string => {
     const val = cell.getValue();
+    const baseUrl = getContext(cell).baseUrl;
     if (!val || typeof val !== "object") {
-      return typeof val === "string" ? renderSafeImage(val, "banner", false, getContext().baseUrl) : "---";
+      return typeof val === "string" ? renderSafeImage(val, "banner", false, baseUrl) : "---";
     }
     const obj = val as Record<string, unknown>;
     if (typeof obj.url === "string") {
-      return renderSafeImage(obj.url, String(obj.alt ?? "banner"), false, getContext().baseUrl);
+      return renderSafeImage(obj.url, String(obj.alt ?? "banner"), false, baseUrl);
     }
     if (obj.product_id && obj.name && obj.extention) {
-      const base = getContext().baseUrl.replace(/\/+$/, "");
+      const base = baseUrl.replace(/\/+$/, "");
       const path = `${base}/storage/products/${encodeURIComponent(String(obj.product_id))}/thumbnail/${encodeURIComponent(String(obj.name))}.${encodeURIComponent(String(obj.extention))}`;
-      return renderSafeImage(path, String(obj.name), false, getContext().baseUrl);
+      return renderSafeImage(path, String(obj.name), false, baseUrl);
     }
     return "---";
   };
@@ -446,7 +447,7 @@ export function createBuiltinFormatters(
   const image = (cell: TabulatorCellLike, params: Record<string, unknown> = {}): string => {
     const val = cell.getValue();
     if (!val) return "---";
-    const ctx = getContext();
+    const ctx = getContext(cell);
     let src: unknown = val;
     if (typeof val === "object" && "url" in (val as Record<string, unknown>)) {
       src = (val as Record<string, unknown>).url;
@@ -459,9 +460,10 @@ export function createBuiltinFormatters(
   const pageSlugLink = (cell: TabulatorCellLike): string => {
     const text = normalizeText(cell.getValue());
     if (!text) return "---";
+    const baseUrl = getContext(cell).baseUrl;
     const slug = encodeURIComponent(text.replace(/ /g, "_"));
-    const base = getContext().baseUrl.replace(/\/+$/, "");
-    return renderSafeLink(`${base}/pages/${slug}`, text, getContext().baseUrl);
+    const base = baseUrl.replace(/\/+$/, "");
+    return renderSafeLink(`${base}/pages/${slug}`, text, baseUrl);
   };
 
   const iframeLink = (cell: TabulatorCellLike): string => {
@@ -473,12 +475,13 @@ export function createBuiltinFormatters(
   const documentShareLink = (cell: TabulatorCellLike): string => {
     const val = normalizeText(cell.getValue());
     if (!val) return "---";
-    const base = getContext().baseUrl.replace(/\/+$/, "");
-    return renderSafeLink(`${base}/${encodeURIComponent(val)}/products-share`, val, getContext().baseUrl);
+    const baseUrl = getContext(cell).baseUrl;
+    const base = baseUrl.replace(/\/+$/, "");
+    return renderSafeLink(`${base}/${encodeURIComponent(val)}/products-share`, val, baseUrl);
   };
 
   const autoIncrement = (cell: TabulatorCellLike): string => {
-    const ctx = getContext();
+    const ctx = getContext(cell);
     const row = cell.getRow();
     const el = row.getElement?.();
     let rowIdx = 0;
@@ -512,7 +515,7 @@ export function createBuiltinFormatters(
   };
 
   const operations = (cell: TabulatorCellLike, params: Record<string, unknown> = {}): HTMLElement => {
-    const ctx = getContext();
+    const ctx = getContext(cell);
     const rowData = cell.getRow().getData();
     const rowId = (rowData.id ?? cell.getRow().getIndex?.() ?? "") as string | number;
     const itemsMap = (params.items ?? {}) as Record<string, OperationItem>;

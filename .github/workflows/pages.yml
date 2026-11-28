@@ -65,9 +65,10 @@ jobs:
           test -f apps/demo/dist/mockServiceWorker.js
           test -f apps/demo/dist/vendor/tabulator-manager.global.js
           BASE_PATH="${{ steps.pages.outputs.base_path || '/' }}"
-          if [ "$BASE_PATH" != "/" ]; then
-            grep -q "${BASE_PATH}assets/" apps/demo/dist/index.html \
-              || { echo "index.html asset URLs are not prefixed with ${BASE_PATH}"; exit 1; }
+          BASE_NORM="${BASE_PATH%/}/"
+          if [ "$BASE_NORM" != "/" ]; then
+            grep -q "${BASE_NORM}assets/" apps/demo/dist/index.html \
+              || { echo "index.html asset URLs are not prefixed with ${BASE_NORM}"; exit 1; }
           fi
           touch apps/demo/dist/.nojekyll
 

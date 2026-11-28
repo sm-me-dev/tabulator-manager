@@ -198,7 +198,7 @@ importers:
   apps/demo:
     dependencies:
       '@tabulator-manager/core':
-        specifier: ^1.1.0
+        specifier: ^1.1.1
         version: link:../../packages/core
       tabulator-tables:
         specifier: ^6.3.0

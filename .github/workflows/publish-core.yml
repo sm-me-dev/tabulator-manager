@@ -1,13 +1,10 @@
 name: Publish Core to NPM
 
-# npm Trusted Publishing (OIDC): register publisher on npmjs.com for
-# owner "sm-me-dev", repo "tabulator-manager", workflow "publish-core.yml".
+# Manual release dispatch using npm Trusted Publishing (OIDC):
+# register publisher on npmjs.com for owner "sm-me-dev", repo "tabulator-manager",
+# workflow "publish-core.yml".
 
 on:
-  push:
-    tags:
-      - "v*"
-      - "core-v*"
   workflow_dispatch:
     inputs:
       dry_run:

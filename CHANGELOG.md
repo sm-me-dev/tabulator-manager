@@ -4,6 +4,15 @@ All notable changes to the **Tabulator Manager** monorepo are documented in this
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-11-28
+
+### Changed
+
+- Changed `.github/workflows/publish-core.yml` from automatic tag push triggers to manual `workflow_dispatch` execution (`dry_run` supported).
+- Normalized `VITE_BASE_PATH` / `BASE_PATH` trailing slashes in `apps/demo/vite.config.ts` and `.github/workflows/pages.yml` (`actions/configure-pages` outputs `/tabulator-manager` without a trailing slash).
+- Updated `scripts/verify-behavioral-parity.mjs` (`loadEsbuild`) to follow `fs.realpathSync` and pnpm `.pnpm` store layout when resolving `esbuild` in CI.
+- Updated `docs/feature-matrix.md` and `RELEASE_NOTES.md` to reflect manual npm publishing.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

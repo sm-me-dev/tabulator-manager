@@ -41,6 +41,33 @@ import type {
 
 let managerSeq = 0;
 
+const formatterContextByElement = new WeakMap<Element, () => FormatterRuntimeContext>();
+const extendedFormatterCtors = new WeakSet<object>();
+let fallbackFormatterContext: (() => FormatterRuntimeContext) | null = null;
+
+function resolveFormatterContextForCell(cell?: {
+  getElement?: () => HTMLElement;
+  getTable?: () => TabulatorLike;
+}): FormatterRuntimeContext {
+  const cellEl = cell?.getElement?.();
+  const wrapperEl =
+    cellEl?.closest?.(".tm-table-wrapper") ??
+    cell?.getTable?.()?.element?.closest?.(".tm-table-wrapper");
+  if (wrapperEl) {
+    const getter = formatterContextByElement.get(wrapperEl);
+    if (getter) return getter();
+  }
+  const mountEl = cell?.getTable?.()?.element;
+  if (mountEl) {
+    const getter = formatterContextByElement.get(mountEl);
+    if (getter) return getter();
+  }
+  if (fallbackFormatterContext) {
+    return fallbackFormatterContext();
+  }
+  throw new Error("Formatter runtime context unavailable.");
+}
+
 function isMobileViewport(): boolean {
   return typeof window !== "undefined" ? window.innerWidth <= 768 : false;
 }
@@ -532,12 +559,22 @@ export class TabulatorManagerController<TRow extends TableRow = TableRow>
     this.headerSlotEls.clear();
     this.headerWidgets.clear();
 
+    const ctxGetter = () => this.buildFormatterContext();
+    formatterContextByElement.set(this.wrapperEl, ctxGetter);
+    formatterContextByElement.set(this.tableMountEl, ctxGetter);
+    fallbackFormatterContext = ctxGetter;
+
     const TabulatorCls = this.TabulatorCtor as unknown as {
       extendModule?: (mod: string, name: string, defs: Record<string, unknown>) => void;
     };
-    if (typeof TabulatorCls.extendModule === "function") {
+    if (typeof TabulatorCls.extendModule === "function" && !extendedFormatterCtors.has(TabulatorCls)) {
       try {
-        TabulatorCls.extendModule("format", "formatters", createBuiltinFormatters(() => this.buildFormatterContext()));
+        TabulatorCls.extendModule(
+          "format",
+          "formatters",
+          createBuiltinFormatters((cell) => resolveFormatterContextForCell(cell))
+        );
+        extendedFormatterCtors.add(TabulatorCls);
       } catch {
         // Ignore if mock Tabulator doesn't implement format module extension
       }
@@ -1932,6 +1969,8 @@ export class TabulatorManagerController<TRow extends TableRow = TableRow>
     this.destroyChildTable();
     this.openModal?.close();
     this.destroyTabulatorInstance();
+    formatterContextByElement.delete(this.wrapperEl);
+    formatterContextByElement.delete(this.tableMountEl);
     this.hostElement.innerHTML = "";
   }
 }
