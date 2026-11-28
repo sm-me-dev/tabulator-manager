@@ -85,6 +85,7 @@ jobs:
       - name: Install JS & Laravel demo dependencies
         run: |
           pnpm install --frozen-lockfile
+          pnpm --filter @tabulator-manager/core build
           cd apps/laravel-demo
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           touch database/database.sqlite

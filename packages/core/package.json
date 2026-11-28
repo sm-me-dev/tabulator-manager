@@ -1,6 +1,6 @@
 {
   "name": "@tabulator-manager/core",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "type": "module",
   "license": "MIT",
   "description": "Transport-agnostic, non-destructive per-table URL state coordinator, Jalali calendar adapter & picker, formatters, and Tabulator controller.",

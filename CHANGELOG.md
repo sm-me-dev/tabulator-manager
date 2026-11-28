@@ -4,6 +4,12 @@ All notable changes to the **Tabulator Manager** monorepo are documented in this
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-11-28
+
+### Fixed
+
+- Built `@tabulator-manager/core` (`pnpm --filter @tabulator-manager/core build`) prior to running `pnpm run test:parity` in `.github/workflows/ci.yml` so fresh CI runners resolve `dist/index.mjs`.
+
 ## [1.1.1] - 2026-11-28
 
 ### Changed

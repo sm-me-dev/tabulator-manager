@@ -1,5 +1,11 @@
 # @tabulator-manager/core
 
+## 1.1.2
+
+### Patch Changes
+
+- Synchronize monorepo patch release after CI build-order fix for `verify-behavioral-parity`.
+
 ## 1.1.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
-# Tabulator Manager v1.1.1
+# Tabulator Manager v1.1.2
 
-Release `v1.1.1` builds on `v1.1.0` full feature parity with CI/CD reliability fixes and manual npm publishing control:
+Patch release fixing the fresh-runner build order in `.github/workflows/ci.yml` (building `@tabulator-manager/core` before running the behavioral parity suite). Includes all `v1.1.1` and `v1.1.0` capabilities:
 
 - **Manual npm publishing**: `.github/workflows/publish-core.yml` now runs strictly on manual `workflow_dispatch` triggers instead of firing automatically on tag pushes.
 - **GitHub Pages subpath normalization**: Fixed trailing-slash handling between `actions/configure-pages` (`base_path` without trailing `/`), `apps/demo/vite.config.ts`, and `.github/workflows/pages.yml`.
