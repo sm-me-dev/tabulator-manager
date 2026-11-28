@@ -37,31 +37,40 @@ test.describe("Pages Interactive Feature Explorer (Subpath Production Build)", (
     await expect(page.locator("#orders-table-container")).toContainText("ORD-2026-1000");
 
     await page.click("#btn-users-filter-zero");
+    await expect(page.locator("#users-table-container")).toContainText("1 مورد یافت شد");
     await expect(page.locator("#users-table-container")).toContainText("Sarah Chen");
+    await expect(page.locator("#users-table-container")).not.toContainText("Alex Sterling");
     await expect(page.locator("#inspector-url")).toContainText("score");
     await expect(page.locator("#inspector-url")).toContainText("0");
 
     await page.click("#btn-orders-combined-filter");
+    await expect(page.locator("#orders-table-container")).toContainText("34 مورد یافت شد");
     await expect(page.locator("#inspector-url")).toContainText("tm%5Borders%5D%5Bsort%5D");
     await expect(page.locator("#inspector-url")).toContainText("tm%5Busers%5D%5Bfilters%5D");
+
+    // Navigate back & forward in history, verifying async popstate syncs both inspector & table
+    await page.click("#btn-history-back");
+    await expect(page.locator("#inspector-orders-state")).toContainText('"filters": []');
+    await expect(page.locator("#orders-table-container")).toContainText("50 مورد یافت شد");
+    await page.click("#btn-history-forward");
+    await expect(page.locator("#inspector-orders-state")).toContainText('"field": "amount"');
+    await expect(page.locator("#orders-table-container")).toContainText("34 مورد یافت شد");
 
     await page.click("#btn-preserve-external-params");
     await expect(page.locator("#inspector-url")).toContainText("view=compact");
     await expect(page.locator("#inspector-url")).toContainText("#scenario-multi-table");
 
-    // Reload directly on deep link URL and verify both tables restore state cleanly
+    // Reload directly on deep link URL and verify both tables + external params restore cleanly
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-demo-ready", "true");
     await expect(page.locator("#inspector-users-state")).toContainText('"value": "0"');
     await expect(page.locator("#inspector-orders-state")).toContainText('"field": "amount"');
+    await expect(page.locator("#inspector-url")).toContainText("view=compact");
 
-    // Navigate back & forward in history, waiting for async popstate before resetting
-    await page.click("#btn-history-back");
-    await expect(page.locator("#inspector-orders-state")).toContainText('"filters": []');
-    await page.click("#btn-history-forward");
-    await expect(page.locator("#inspector-orders-state")).toContainText('"field": "amount"');
     await page.click("#btn-reset-url");
     await expect(page.locator("#inspector-users-state")).toContainText('"filters": []');
+    await expect(page.locator("#users-table-container")).toContainText("65 مورد یافت شد");
+    await expect(page.locator("#orders-table-container")).toContainText("50 مورد یافت شد");
 
     // 3. RTL, Interactive Jalali Picker & Leap-Year Esfand Preset + View Mode
     await page.locator('[data-range="۱۴۰۳/۱۲/۲۹ تا ۱۴۰۳/۱۲/۳۰"]').click();

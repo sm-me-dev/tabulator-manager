@@ -36,5 +36,9 @@ jobs:
           else
             PRERELEASE=""
             [[ "$TAG" == *-* ]] && PRERELEASE="--prerelease"
-            gh release create "$TAG" --title "Tabulator Manager $TAG" --generate-notes $PRERELEASE
+            if [ -f RELEASE_NOTES.md ] && grep -q "Tabulator Manager ${TAG}" RELEASE_NOTES.md; then
+              gh release create "$TAG" --title "Tabulator Manager $TAG" --notes-file RELEASE_NOTES.md $PRERELEASE
+            else
+              gh release create "$TAG" --title "Tabulator Manager $TAG" --generate-notes $PRERELEASE
+            fi
           fi

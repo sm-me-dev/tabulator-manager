@@ -1,0 +1,11 @@
+# @tabulator-manager/core
+
+## 1.1.0
+
+### Minor Changes
+
+- Implement full feature parity in `@tabulator-manager/core`:
+  - Complete framework-neutral `createTableManager` lifecycle controller, URL/session state persistence (`tm[tableId][...]`), back/forward `popstate` sync, and `AbortController` stale-response cancellation.
+  - Split ESM/CJS/DTS, standalone CSS (`@tabulator-manager/core/style.css`), and unbundled IIFE bundle (`window.TabulatorManager` constructor + static API).
+  - Interactive RTL Jalali calendar picker with leap-year Esfand (`1403/12/30`), Persian/Arabic-Indic digit normalization, and date-range parsing.
+  - All 25 legacy-compatible formatters with strict HTML escaping and URL scheme allowlisting, mobile card/collapse switching, header/modal filters (`text`, `range_number`, `select`, `range_date`, `range_price`), filter/sort badges, inline edits, toggles, deletes, custom popups, and recursive child tables.

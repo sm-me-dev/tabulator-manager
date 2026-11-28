@@ -569,6 +569,7 @@ export function createBuiltinFormatters(
         btn.className = `tm-btn tm-btn-${safeBadgeClass(item.class, "primary")} ${clsExtra}`.trim();
         btn.textContent = String(item.title ?? "");
         btn.addEventListener("click", (event) => {
+          event.stopPropagation();
           ctx.onAction?.({ kind: "button", item, row: rowData, rowId, event, element: btn });
         });
         targetContainer.appendChild(btn);
@@ -587,6 +588,7 @@ export function createBuiltinFormatters(
         btn.dataset.operationKey = opKey;
         btn.textContent = label;
         btn.addEventListener("click", (event) => {
+          event.stopPropagation();
           ctx.onAction?.({ kind: item.type, item, row: rowData, rowId, event, element: btn });
         });
         targetContainer.appendChild(btn);
@@ -597,6 +599,7 @@ export function createBuiltinFormatters(
         btn.dataset.operationKey = opKey;
         btn.textContent = typeof item.title === "string" ? item.title : "حذف";
         btn.addEventListener("click", (event) => {
+          event.stopPropagation();
           ctx.onAction?.({ kind: "delete", item, row: rowData, rowId, event, element: btn });
         });
         targetContainer.appendChild(btn);
@@ -606,6 +609,7 @@ export function createBuiltinFormatters(
         btn.className = `tm-btn tm-btn-${safeBadgeClass(item.class, "primary")} recursiveInlineTable ${clsExtra}`.trim();
         btn.textContent = String(item.title ?? "جزئیات");
         btn.addEventListener("click", (event) => {
+          event.stopPropagation();
           ctx.onAction?.({ kind: "recursiveInlineTable", item, row: rowData, rowId, event, element: btn });
         });
         targetContainer.appendChild(btn);
@@ -640,6 +644,7 @@ export function createBuiltinFormatters(
         btn.dataset.operationKey = opKey;
         btn.textContent = String(item.message_title ?? item.title ?? "عملیات");
         btn.addEventListener("click", (event) => {
+          event.stopPropagation();
           ctx.onAction?.({ kind: item.type, item, row: rowData, rowId, event, element: btn });
         });
         targetContainer.appendChild(btn);
