@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "build": "pnpm --filter @tabulator-manager/core build && pnpm --filter demo build",
     "build:core": "pnpm --filter @tabulator-manager/core build",
@@ -11,7 +15,9 @@
     "test:core": "pnpm --filter @tabulator-manager/core test",
     "test:coverage": "pnpm --filter @tabulator-manager/core test:coverage",
     "test:laravel": "cd packages/laravel && ./vendor/bin/pest",
-    "typecheck": "pnpm --filter @tabulator-manager/core typecheck",
+    "test:e2e": "playwright test",
+    "test:parity": "node scripts/verify-behavioral-parity.mjs",
+    "typecheck": "pnpm --filter @tabulator-manager/core typecheck && pnpm --filter demo typecheck",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "publish-packages": "changeset publish",
@@ -20,6 +26,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.12",
+    "@playwright/test": "^1.65.1",
     "typescript": "^5.0.0"
   },
   "packageManager": "pnpm@12.23.0",

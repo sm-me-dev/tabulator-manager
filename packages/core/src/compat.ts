@@ -1,37 +1,54 @@
-import { mountTable } from "./controller.js";
+import { mountTable, createTableManager } from "./controller.js";
 import {
   readTableState,
   writeTableState,
   UrlStateAdapter,
   UrlStateCoordinator,
 } from "./url-state.js";
-import { JalaliDateAdapterFallback, StandardJalaliDateAdapter } from "./jalali.js";
+import {
+  JalaliDateAdapterFallback,
+  StandardJalaliDateAdapter,
+  normalizeDigits,
+  isValidDateFormat,
+} from "./jalali.js";
+import { attachJalaliDatePicker } from "./jalali-picker.js";
 import { DEFAULT_TABLE_STATE } from "./types.js";
-import type { TableColumn, TableRow, TabulatorConstructor } from "./types.js";
+import type {
+  TableColumn,
+  TableManagerInstance,
+  TableManagerOptions,
+  TableResponse,
+  TableRow,
+  TabulatorConstructor,
+} from "./types.js";
 
 /**
  * @deprecated
  * Legacy compatibility adapter. Maps the historical
  * `new TabulatorManager(selector, url, options)` constructor pattern (used by
- * legacy Blade views) onto the new `mountTable` API.
+ * legacy Blade views) onto `createTableManager` / `mountTable`.
  *
- * Scope: mount/destroy/data pass-through ONLY. Modals, plugins, formatters,
- * callbacks, and other legacy UI behaviours are NOT supported by this shim.
- * Unsupported behaviour will throw or no-op with a deprecation notice.
- *
- * This shim will be removed in a future major version. Migrate to `mountTable`
- * directly.
+ * Supports local data, server-hydrated initial responses, and remote `fetchUrl`
+ * endpoints while exposing static helpers on `window.TabulatorManager` for
+ * plain-script / IIFE consumers.
  */
 export class TabulatorManagerCompat {
-  private instance: ReturnType<typeof mountTable> | null = null;
+  private manager: TableManagerInstance | null = null;
+  private readonly selectorOrEl: string | HTMLElement;
+  private readonly fetchUrl?: string;
+  private readonly options: Record<string, unknown>;
 
   static mountTable = mountTable;
+  static createTableManager = createTableManager;
   static readTableState = readTableState;
   static writeTableState = writeTableState;
   static UrlStateAdapter = UrlStateAdapter;
   static UrlStateCoordinator = UrlStateCoordinator;
   static JalaliDateAdapterFallback = JalaliDateAdapterFallback;
   static StandardJalaliDateAdapter = StandardJalaliDateAdapter;
+  static attachJalaliDatePicker = attachJalaliDatePicker;
+  static normalizeDigits = normalizeDigits;
+  static isValidDateFormat = isValidDateFormat;
   static DEFAULT_TABLE_STATE = DEFAULT_TABLE_STATE;
 
   constructor(
@@ -41,7 +58,7 @@ export class TabulatorManagerCompat {
   ) {
     // eslint-disable-next-line no-console
     console.warn(
-      "[tabulator-manager] TabulatorManagerCompat is deprecated. Use mountTable() directly. This shim supports mount/destroy/data pass-through only."
+      "[tabulator-manager] TabulatorManagerCompat is deprecated. Use createTableManager() or mountTable() directly."
     );
 
     const element =
@@ -57,37 +74,85 @@ export class TabulatorManagerCompat {
       );
     }
 
-    const columns: TableColumn[] = Array.isArray(options.columns)
-      ? (options.columns as TableColumn[])
-      : [];
-    const data: TableRow[] = Array.isArray(options.data)
-      ? (options.data as TableRow[])
-      : [];
+    const globalTabulator = (
+      options.Tabulator ??
+      (window as unknown as { Tabulator?: unknown }).Tabulator
+    ) as TabulatorConstructor | undefined;
 
-    const globalTabulator = (window as unknown as {
-      Tabulator?: unknown;
-    }).Tabulator;
     if (typeof globalTabulator !== "function") {
       throw new TypeError(
         "TabulatorManager compat: a global Tabulator constructor is required."
       );
     }
 
-    // fetchUrl is intentionally unused: the new core is data-first.
-    void fetchUrl;
+    this.selectorOrEl = element;
+    this.fetchUrl = fetchUrl;
+    this.options = options;
 
-    this.instance = mountTable({
+    const columns: TableColumn[] = Array.isArray(options.columns)
+      ? (options.columns as TableColumn[])
+      : [];
+    const data: TableRow[] | undefined = Array.isArray(options.data)
+      ? (options.data as TableRow[])
+      : undefined;
+
+    const managerOptions: TableManagerOptions = {
       element,
-      Tabulator: globalTabulator as unknown as TabulatorConstructor,
+      Tabulator: globalTabulator,
+      tableId: typeof options.tableId === "string" ? options.tableId : element.id || undefined,
       columns,
       data,
-      options,
-    });
+      initialResponse: options.initialResponse as TableResponse | undefined,
+      ajaxUrl: fetchUrl || (typeof options.ajaxUrl === "string" ? options.ajaxUrl : undefined),
+      baseUrl: typeof options.base_url === "string" ? options.base_url : typeof options.baseUrl === "string" ? options.baseUrl : undefined,
+      paginationDataMode: options.paginationDataMode as TableManagerOptions["paginationDataMode"],
+      defaultPageSize: (options.defaultPageSize ?? options.paginationSize) as number | undefined,
+      locale: options.locale as TableManagerOptions["locale"],
+      syncUrl: typeof options.syncUrl === "boolean" ? options.syncUrl : Boolean(options.tableId),
+      persistSession: typeof options.persistSession === "boolean" ? options.persistSession : false,
+      saveRowBy: typeof options.saveRowBy === "string" ? options.saveRowBy : "id",
+      disableResponsiveMode: Boolean(options.disableResponsiveMode),
+      rtl: Boolean(options.rtl),
+      enableSelection: Boolean(options.enableSelection),
+      showToolbar: typeof options.showToolbar === "boolean" ? options.showToolbar : false,
+      showBadges: typeof options.showBadges === "boolean" ? options.showBadges : false,
+      showPagination: typeof options.showPagination === "boolean" ? options.showPagination : Boolean(fetchUrl || options.initialResponse),
+      tabulatorOptions:
+        (options.tabulatorOptions as Record<string, unknown> | undefined) ?? undefined,
+      onCellEdit: options.onCellEdit as TableManagerOptions["onCellEdit"],
+      onToggle: options.onToggle as TableManagerOptions["onToggle"],
+      onDelete: options.onDelete as TableManagerOptions["onDelete"],
+      onAction: options.onAction as TableManagerOptions["onAction"],
+      onCustomPopup: options.onCustomPopup as TableManagerOptions["onCustomPopup"],
+      onRecursiveTable: options.onRecursiveTable as TableManagerOptions["onRecursiveTable"],
+      onNotify: options.onNotify as TableManagerOptions["onNotify"],
+      onError: options.onError as TableManagerOptions["onError"],
+      onDataLoaded: options.onDataLoaded as TableManagerOptions["onDataLoaded"],
+      fetcher: options.fetcher as TableManagerOptions["fetcher"],
+    };
+
+    this.manager = createTableManager(managerOptions);
+  }
+
+  getManager(): TableManagerInstance | null {
+    return this.manager;
+  }
+
+  getTabulator() {
+    return this.manager?.tabulator ?? null;
+  }
+
+  refresh(): Promise<void> {
+    return this.manager?.refresh() ?? Promise.resolve();
+  }
+
+  resetTable(): Promise<void> {
+    return this.manager?.reset() ?? Promise.resolve();
   }
 
   destroy(): void {
-    this.instance?.destroy();
-    this.instance = null;
+    this.manager?.destroy();
+    this.manager = null;
   }
 }
 

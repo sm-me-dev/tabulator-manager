@@ -89,11 +89,13 @@ jobs:
         working-directory: packages/laravel
         run: composer update --prefer-dist --prefer-stable --no-interaction --no-progress
 
-      - name: Verify package auto-discovery
+      - name: Verify package auto-discovery & contract fixture
         working-directory: packages/laravel
         run: |
           composer validate --strict
           php -r '$c=json_decode(file_get_contents("composer.json"),true); $p=$c["extra"]["laravel"]["providers"]??[]; if(!in_array("TabulatorManager\\Laravel\\TabulatorManagerServiceProvider",$p,true)){fwrite(STDERR,"Missing extra.laravel.providers entry\n");exit(1);} echo "auto-discovery provider OK\n";'
+          mkdir -p tests/Fixtures
+          cp ../../fixtures/contracts/table-state-contract.json tests/Fixtures/table-state-contract.json
 
       - name: Run Pest (SQLite + PostgreSQL + MySQL, shared contract fixture)
         working-directory: packages/laravel

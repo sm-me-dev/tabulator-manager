@@ -16,12 +16,19 @@ final class InertiaPresenter
     public function present(string $component, array $result, array $additional = []): Response
     {
         $payload = [
-            'data' => $result['data'],
-            'meta' => $result['meta'],
+            "data" => $result["data"],
+            "meta" => $result["meta"],
         ];
 
+        if (isset($result["choices"])) {
+            $payload["choices"] = $result["choices"];
+        }
+        if (isset($result["columns"])) {
+            $payload["columns"] = $result["columns"];
+        }
+
         return Inertia::render($component, array_merge([
-            'table' => $payload,
+            "table" => $payload,
         ], $additional));
     }
 }

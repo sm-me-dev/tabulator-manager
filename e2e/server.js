@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
+const DEMO_DIST = path.join(ROOT, "apps", "demo", "dist");
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -13,7 +14,20 @@ const MIME_TYPES = {
   ".cjs": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
 };
+
+function safeResolveUnder(baseDir, relPath) {
+  const cleanRel = relPath.replace(/^\/+/, "");
+  const resolved = path.resolve(baseDir, cleanRel);
+  if (resolved !== baseDir && !resolved.startsWith(baseDir + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
 
 export function createServer() {
   const requestCounts = {
@@ -26,7 +40,7 @@ export function createServer() {
     requestCounts.total++;
     requestCounts.byPath[url.pathname] = (requestCounts.byPath[url.pathname] || 0) + 1;
 
-    // API endpoint for server-side paginated data
+    // API endpoint for server-side paginated fixture data
     if (url.pathname.startsWith("/api/articles")) {
       const page = Number(url.searchParams.get("tm[articles][page]") || 1);
       const allArticles = [
@@ -55,21 +69,47 @@ export function createServer() {
       return;
     }
 
-    // Health/Metrics endpoint
     if (url.pathname === "/__metrics") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(requestCounts));
       return;
     }
 
-    // Map URL path to static files
-    let filePath;
-    if (url.pathname.startsWith("/fixtures/")) {
-      filePath = path.join(__dirname, "fixtures", url.pathname.replace(/^\/fixtures\//, ""));
+    if (url.pathname.startsWith("/__offline")) {
+      res.writeHead(503, {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.end(JSON.stringify({ status: "offline", message: "Backend service is sleeping (503)" }));
+      return;
+    }
+
+    // Serve built Pages demo under repository subpath `/tabulator-manager/`
+    if (url.pathname === "/tabulator-manager") {
+      res.writeHead(301, { Location: `/tabulator-manager/${url.search}` });
+      res.end();
+      return;
+    }
+
+    let filePath = null;
+    if (url.pathname.startsWith("/tabulator-manager/")) {
+      const subPath = url.pathname.slice("/tabulator-manager/".length) || "index.html";
+      filePath = safeResolveUnder(DEMO_DIST, subPath.endsWith("/") ? `${subPath}index.html` : subPath);
+    } else if (url.pathname.startsWith("/fixtures/")) {
+      filePath = safeResolveUnder(path.join(__dirname, "fixtures"), url.pathname.slice("/fixtures/".length));
     } else if (url.pathname.startsWith("/packages/core/dist/")) {
-      filePath = path.join(ROOT, "packages", "core", "dist", url.pathname.replace(/^\/packages\/core\/dist\//, ""));
+      filePath = safeResolveUnder(
+        path.join(ROOT, "packages", "core", "dist"),
+        url.pathname.slice("/packages/core/dist/".length)
+      );
     } else {
-      filePath = path.join(__dirname, "fixtures", url.pathname);
+      filePath = safeResolveUnder(path.join(__dirname, "fixtures"), url.pathname);
+    }
+
+    if (!filePath) {
+      res.writeHead(403, { "Content-Type": "text/plain" });
+      res.end("Forbidden");
+      return;
     }
 
     fs.readFile(filePath, (err, data) => {
@@ -87,11 +127,10 @@ export function createServer() {
   return { server, requestCounts };
 }
 
-// Start standalone server when executed directly
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const PORT = process.env.PORT || 3344;
   const { server } = createServer();
   server.listen(PORT, "0.0.0.0", () => {
-    console.log(`E2E Fixture Server running on http://127.0.0.1:${PORT}`);
+    console.log(`E2E Fixture & Pages Subpath Server running on http://127.0.0.1:${PORT}`);
   });
 }

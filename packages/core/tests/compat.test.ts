@@ -67,19 +67,23 @@ describe("TabulatorManagerCompat (deprecated shim)", () => {
     expect(TabulatorManagerCompat.writeTableState).toBe(writeTableState);
   });
 
-  it("destroys the underlying instance", () => {
+  it("destroys the underlying instance and supports getManager/getTabulator/refresh/resetTable", async () => {
     (window as unknown as { Tabulator?: unknown }).Tabulator = mockTabulator;
     const el = document.createElement("div");
     el.id = "tbl-compat3";
     document.body.appendChild(el);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const instance = new (window as any).TabulatorManager("#tbl-compat3", "/url", {
-      columns: [],
-      data: [],
+    const instance = new (window as any).TabulatorManager("#tbl-compat3", "", {
+      columns: [{ field: "id", title: "ID" }],
+      data: [{ id: 1 }],
     });
+    expect(instance.getManager()).not.toBeNull();
+    expect(instance.getTabulator()).toBeInstanceOf(MockTabulator);
+    await instance.refresh();
+    await instance.resetTable();
     instance.destroy();
-    expect(true).toBe(true); // destroy should not throw
+    expect(instance.getManager()).toBeNull();
   });
 
   it("throws when container not found", () => {

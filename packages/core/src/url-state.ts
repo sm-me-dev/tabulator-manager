@@ -13,6 +13,15 @@ const OPS = new Set<FilterOperator>([
   "<",
   "<=",
   "contains",
+  "starts_with",
+  "ends_with",
+  "in",
+  "not_in",
+  "between",
+  "date_range",
+  "jalali_date_range",
+  "is_null",
+  "is_not_null",
 ]);
 
 function positiveInt(v: string | null, fallback: number): number {
@@ -26,14 +35,7 @@ function tablePrefix(tableId: string): string {
   return `${ROOT}[${tableId}]`;
 }
 
-/**
- * Read table state for a single table from a query string.
- * Only reads keys under `tm[tableId][...]`; ignores all other keys.
- */
-export function readTableState(
-  tableId: string,
-  search?: string
-): TableState {
+function normalizeSearchString(search?: string): string {
   let searchStr =
     search ?? (typeof window !== "undefined" ? window.location.search : "");
   if (searchStr.includes("#")) {
@@ -42,6 +44,78 @@ export function readTableState(
   if (searchStr.includes("?")) {
     searchStr = searchStr.slice(searchStr.indexOf("?"));
   }
+  return searchStr;
+}
+
+/**
+ * Returns true when the query string contains any parameter scoped to `tm[tableId][...]`.
+ */
+export function hasTableStateInUrl(tableId: string, search?: string): boolean {
+  const searchStr = normalizeSearchString(search);
+  if (!searchStr) return false;
+  const p = new URLSearchParams(searchStr);
+  const prefix = `${tablePrefix(tableId)}[`;
+  let found = false;
+  p.forEach((_, k) => {
+    if (k.startsWith(prefix)) {
+      found = true;
+    }
+  });
+  return found;
+}
+
+/**
+ * Resolve initial table state using strict precedence:
+ * 1. Explicit URL state under `tm[tableId][...]`
+ * 2. Persisted session state (when URL has no keys for this table)
+ * 3. Initial options / defaults
+ */
+export function resolveInitialTableState(options: {
+  tableId: string;
+  search?: string;
+  sessionState?: Partial<TableState> | null;
+  initialState?: Partial<TableState> | null;
+  defaultPageSize?: number;
+  maxPageSize?: number;
+}): TableState {
+  const maxSize = Math.max(1, options.maxPageSize ?? 100);
+  const baseSize = Math.min(maxSize, Math.max(1, options.defaultPageSize ?? DEFAULT_TABLE_STATE.size));
+  const defaults: TableState = {
+    page: Math.max(1, options.initialState?.page ?? DEFAULT_TABLE_STATE.page),
+    size: Math.min(maxSize, Math.max(1, options.initialState?.size ?? baseSize)),
+    sort: options.initialState?.sort ? [...options.initialState.sort] : [],
+    filters: options.initialState?.filters ? [...options.initialState.filters] : [],
+  };
+
+  if (hasTableStateInUrl(options.tableId, options.search)) {
+    const fromUrl = readTableState(options.tableId, options.search);
+    return {
+      ...fromUrl,
+      size: Math.min(maxSize, Math.max(1, fromUrl.size)),
+    };
+  }
+
+  if (options.sessionState) {
+    return {
+      page: Math.max(1, options.sessionState.page ?? defaults.page),
+      size: Math.min(maxSize, Math.max(1, options.sessionState.size ?? defaults.size)),
+      sort: options.sessionState.sort ? [...options.sessionState.sort] : defaults.sort,
+      filters: options.sessionState.filters ? [...options.sessionState.filters] : defaults.filters,
+    };
+  }
+
+  return defaults;
+}
+
+/**
+ * Read table state for a single table from a query string.
+ * Only reads keys under `tm[tableId][...]`; ignores all other keys.
+ */
+export function readTableState(
+  tableId: string,
+  search?: string
+): TableState {
+  const searchStr = normalizeSearchString(search);
   const p = new URLSearchParams(searchStr);
   const prefix = `${tablePrefix(tableId)}[`;
   const s: TableState = {
@@ -83,6 +157,42 @@ export function readTableState(
 }
 
 /**
+ * Serialize a TableState into URLSearchParams keys under `tm[tableId][...]`.
+ */
+export function appendTableStateToParams(
+  params: URLSearchParams,
+  tableId: string,
+  state: TableState
+): URLSearchParams {
+  const prefix = `${tablePrefix(tableId)}[`;
+  const keysToDelete = new Set<string>();
+  params.forEach((_, k) => {
+    if (k.startsWith(prefix)) {
+      keysToDelete.add(k);
+    }
+  });
+  for (const k of keysToDelete) {
+    params.delete(k);
+  }
+
+  params.set(`${prefix}page]`, String(Math.max(1, Math.floor(state.page))));
+  params.set(
+    `${prefix}size]`,
+    String(Math.min(100, Math.max(1, Math.floor(state.size))))
+  );
+  state.sort.slice(0, 20).forEach((x, i) => {
+    params.set(`${prefix}sort][${i}][field]`, x.field);
+    params.set(`${prefix}sort][${i}][dir]`, x.dir);
+  });
+  state.filters.slice(0, 50).forEach((x, i) => {
+    params.set(`${prefix}filters][${i}][field]`, x.field);
+    params.set(`${prefix}filters][${i}][operator]`, x.operator);
+    params.set(`${prefix}filters][${i}][value]`, x.value);
+  });
+  return params;
+}
+
+/**
  * Write table state for a single table using non-destructive namespaced keys.
  * Only removes keys under `tm[tableId][...]`; preserves unrelated query keys
  * and other tables' `tm[otherTableId][...]` state. Never erases another
@@ -96,38 +206,7 @@ export function writeTableState(
   const url = new URL(
     typeof window !== "undefined" ? window.location.href : "http://localhost/"
   );
-  const prefix = `${tablePrefix(tableId)}[`;
-
-  // Find all keys starting with table prefix across URLSearchParams (handles both encoded and decoded)
-  const keysToDelete = new Set<string>();
-  url.searchParams.forEach((_, k) => {
-    // URLSearchParams already yields decoded keys; calling decodeURIComponent()
-    // again would throw URIError for any unrelated key containing a literal "%".
-    if (k.startsWith(prefix)) {
-      keysToDelete.add(k);
-    }
-  });
-  for (const k of keysToDelete) {
-    url.searchParams.delete(k);
-  }
-
-  url.searchParams.set(
-    `${prefix}page]`,
-    String(Math.max(1, Math.floor(state.page)))
-  );
-  url.searchParams.set(
-    `${prefix}size]`,
-    String(Math.min(100, Math.max(1, Math.floor(state.size))))
-  );
-  state.sort.forEach((x, i) => {
-    url.searchParams.set(`${prefix}sort][${i}][field]`, x.field);
-    url.searchParams.set(`${prefix}sort][${i}][dir]`, x.dir);
-  });
-  state.filters.forEach((x, i) => {
-    url.searchParams.set(`${prefix}filters][${i}][field]`, x.field);
-    url.searchParams.set(`${prefix}filters][${i}][operator]`, x.operator);
-    url.searchParams.set(`${prefix}filters][${i}][value]`, x.value);
-  });
+  appendTableStateToParams(url.searchParams, tableId, state);
 
   if (typeof window !== "undefined" && window.history) {
     window.history[mode === "push" ? "pushState" : "replaceState"](

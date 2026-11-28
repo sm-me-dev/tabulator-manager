@@ -61,6 +61,21 @@
     }
   },
   {
+    "name": "Preserves zero scalar filter values and modern range/set operators",
+    "tableId": "users",
+    "queryString": "tm[users][filters][0][field]=score&tm[users][filters][0][operator]==&tm[users][filters][0][value]=0&tm[users][filters][1][field]=status&tm[users][filters][1][operator]=in&tm[users][filters][1][value]=active,pending&tm[users][filters][2][field]=price&tm[users][filters][2][operator]=between&tm[users][filters][2][value]=100,500",
+    "expectedState": {
+      "page": 1,
+      "size": 20,
+      "sort": [],
+      "filters": [
+        { "field": "score", "operator": "=", "value": "0" },
+        { "field": "status", "operator": "in", "value": "active,pending" },
+        { "field": "price", "operator": "between", "value": "100,500" }
+      ]
+    }
+  },
+  {
     "name": "Jalali date range filter with range separator",
     "tableId": "orders",
     "queryString": "tm[orders][filters][0][field]=order_date&tm[orders][filters][0][operator]==&tm[orders][filters][0][value]=1403/08/15%20%D8%AA%D8%A7%201403/08/30",

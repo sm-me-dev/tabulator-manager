@@ -1,7 +1,7 @@
 services:
   - type: web
-    name: tabulator-manager-api
-    env: docker
+    name: tabulator-manager
+    runtime: docker
     plan: free
     region: oregon
     dockerfilePath: apps/laravel-demo/Dockerfile
@@ -11,10 +11,18 @@ services:
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
-        value: false
+        value: "false"
       - key: APP_KEY
         generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
       - key: DB_CONNECTION
         value: sqlite
+      - key: SESSION_DRIVER
+        value: array
+      - key: CACHE_STORE
+        value: array
+      - key: QUEUE_CONNECTION
+        value: sync
       - key: PORT
-        value: 10000
+        value: "10000"

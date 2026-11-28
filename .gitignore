@@ -5,6 +5,7 @@ vendor/
 
 # Build artifacts & distribution
 dist/
+apps/demo/public/vendor/
 *.tsbuildinfo
 *.zip
 *.tar.gz
@@ -49,5 +50,6 @@ Thumbs.db
 .gemini/
 graphify-out/
 
-# Library lockfile (resolved per-matrix in CI; Packagist ignores it)
+# Library & app dev-path lockfiles
 packages/laravel/composer.lock
+apps/laravel-demo/composer.lock

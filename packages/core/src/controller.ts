@@ -1,4 +1,5 @@
-import type { MountOptions, TabulatorLike } from "./types.js";
+import { createTableManager } from "./table-manager.js";
+import type { MountOptions, TableManagerInstance, TableManagerOptions, TableRow, TabulatorLike } from "./types.js";
 
 /**
  * Mount a Tabulator instance on an element.
@@ -26,7 +27,10 @@ export function mountTable(o: MountOptions): TabulatorLike {
 
   return new o.Tabulator(el, {
     ...(o.options ?? {}),
-    columns: o.columns,
-    data: o.data,
+    ...(o.columns !== undefined ? { columns: o.columns } : {}),
+    ...(o.data !== undefined ? { data: o.data } : {}),
   });
 }
+
+export { createTableManager };
+export type { TableManagerInstance, TableManagerOptions, TableRow };

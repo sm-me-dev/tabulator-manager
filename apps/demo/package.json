@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync-vendor": "node scripts/sync-vendor.mjs",
+    "predev": "node scripts/sync-vendor.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/sync-vendor.mjs",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tabulator-manager/core": "workspace:*",
+    "@tabulator-manager/core": "^1.0.0",
     "tabulator-tables": "^6.3.0"
   },
   "devDependencies": {

@@ -2,20 +2,35 @@
 
 use TabulatorManager\Laravel\RequestParser;
 use TabulatorManager\Laravel\TableDefinition;
-use TabulatorManager\Laravel\TableStateDTO;
 
 uses(\Tests\TestCase::class);
 
 it('verifies shared JSON fixtures match PHP TableStateParser identically', function () {
-    $fixturesJson = file_get_contents(__DIR__ . '/../../../../fixtures/contracts/table-state-contract.json');
-    $fixtures = json_decode($fixturesJson, true);
+    $candidates = [
+        __DIR__ . '/../../../../fixtures/contracts/table-state-contract.json',
+        __DIR__ . '/../Fixtures/table-state-contract.json',
+    ];
+
+    $fixturePath = null;
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            $fixturePath = $path;
+            break;
+        }
+    }
+
+    expect($fixturePath)->not->toBeNull('Shared contract fixture file must exist.');
+    $fixturesJson = file_get_contents((string) $fixturePath);
+    $fixtures = json_decode((string) $fixturesJson, true);
 
     $usersDefinition = new TableDefinition(
         fn () => null,
         [
             'title' => ['column' => 'title', 'sortable' => true, 'operators' => ['contains', '=']],
             'score' => ['column' => 'score', 'sortable' => true, 'operators' => ['>=', '<=', '=', '!=']],
-            'created_at' => ['column' => 'created_at', 'sortable' => true, 'operators' => ['asc', 'desc', '=']],
+            'status' => ['column' => 'status', 'sortable' => true, 'operators' => ['=', 'in', 'not_in']],
+            'price' => ['column' => 'price', 'sortable' => true, 'operators' => ['between', '>=', '<=', '=']],
+            'created_at' => ['column' => 'created_at', 'sortable' => true, 'operators' => ['asc', 'desc', '=', 'jalali_date_range']],
         ],
         'id',
         defaultPageSize: 20,
@@ -26,8 +41,8 @@ it('verifies shared JSON fixtures match PHP TableStateParser identically', funct
     $ordersDefinition = new TableDefinition(
         fn () => null,
         [
-            'order_date' => ['column' => 'order_date', 'sortable' => true, 'operators' => ['=']],
-            'total' => ['column' => 'total', 'sortable' => true, 'operators' => ['>=', '<=', '=']],
+            'order_date' => ['column' => 'order_date', 'sortable' => true, 'operators' => ['=', 'jalali_date_range', 'date_range']],
+            'total' => ['column' => 'total', 'sortable' => true, 'operators' => ['>=', '<=', '=', 'between']],
         ],
         'id',
         defaultPageSize: 20,
@@ -40,7 +55,6 @@ it('verifies shared JSON fixtures match PHP TableStateParser identically', funct
     foreach ($fixtures as $fixture) {
         $parsedQuery = [];
         if (!empty($fixture['queryString'])) {
-            // Strip hash fragment if present (PHP requests don't receive hash)
             $queryStringOnly = explode('#', $fixture['queryString'])[0];
             parse_str($queryStringOnly, $parsedQuery);
         }

@@ -2,6 +2,9 @@ packages:
   - "packages/*"
   - "apps/*"
 
+linkWorkspacePackages: true
+preferWorkspacePackages: true
+
 allowBuilds:
   esbuild: true
   msw: true

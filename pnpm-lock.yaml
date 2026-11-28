@@ -188,6 +188,9 @@ importers:
       '@changesets/cli':
         specifier: ^2.27.12
         version: 2.31.1(@types/node@26.6.6)
+      '@playwright/test':
+        specifier: ^1.65.1
+        version: 1.65.1
       typescript:
         specifier: ^5.0.0
         version: 5.9.3
@@ -195,7 +198,7 @@ importers:
   apps/demo:
     dependencies:
       '@tabulator-manager/core':
-        specifier: workspace:*
+        specifier: ^1.0.0
         version: link:../../packages/core
       tabulator-tables:
         specifier: ^6.3.0

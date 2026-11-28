@@ -1,11 +1,7 @@
 name: Publish Core to NPM
 
-# npm Trusted Publishing (OIDC): no long-lived NPM_TOKEN is used.
-# Register the publisher on npmjs.com: owner "sm-me-dev", repo "tabulator-manager",
-# workflow "publish-core.yml". Provenance requires package.json repository.url to match the repo.
-#
-# NOTE: releases created by GITHUB_TOKEN (see release.yml) do NOT trigger `release: published`
-# workflows, so this workflow triggers on the tag push itself.
+# npm Trusted Publishing (OIDC): register publisher on npmjs.com for
+# owner "sm-me-dev", repo "tabulator-manager", workflow "publish-core.yml".
 
 on:
   push:
@@ -21,7 +17,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm OIDC trusted publishing + provenance
+  id-token: write
 
 jobs:
   publish:
@@ -32,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+        uses: pnpm/action-setup@v4
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -60,24 +56,40 @@ jobs:
             exit 1
           fi
 
-      - name: Verification gate (typecheck, Vitest >=90% coverage, build)
+      - name: Verification gate (typecheck, Vitest coverage, build)
         run: |
           pnpm --filter @tabulator-manager/core typecheck
           pnpm --filter @tabulator-manager/core test:coverage
           pnpm --filter @tabulator-manager/core build
 
-      - name: Pack tarball
+      - name: Pack & smoke-test tarball in clean npm + pnpm installs
         run: |
           mkdir -p "$RUNNER_TEMP/pack"
           pnpm --filter @tabulator-manager/core pack --pack-destination "$RUNNER_TEMP/pack"
-          ls -l "$RUNNER_TEMP/pack"
+          TARBALL=$(ls "$RUNNER_TEMP"/pack/*.tgz)
+          ls -l "$TARBALL"
+          node scripts/verify-packages.mjs --tarball "$TARBALL" --npm-only
 
-      - name: Publish to npm
+      - name: Publish to npm (idempotent & prerelease-tag aware)
         run: |
           set -euo pipefail
+          VERSION=$(node -p "require('./packages/core/package.json').version")
           TARBALL=$(ls "$RUNNER_TEMP"/pack/*.tgz)
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            npm publish "$TARBALL" --dry-run --access public --provenance
-          else
-            npm publish "$TARBALL" --access public --provenance
+          TAG_ARGS=""
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE_ID="${VERSION#*-}"
+            TAG_NAME="${PRERELEASE_ID%%.*}"
+            TAG_ARGS="--tag ${TAG_NAME:-next}"
           fi
+
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish "$TARBALL" --dry-run --access public --provenance $TAG_ARGS
+            exit 0
+          fi
+
+          if npm view "@tabulator-manager/core@${VERSION}" version >/dev/null 2>&1; then
+            echo "@tabulator-manager/core@${VERSION} is already published on npm; skipping duplicate publish."
+            exit 0
+          fi
+
+          npm publish "$TARBALL" --access public --provenance $TAG_ARGS

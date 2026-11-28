@@ -4,7 +4,7 @@
 [![Packagist Version](https://img.shields.io/packagist/v/tabulator-manager/laravel.svg?style=flat-square&color=red)](https://packagist.org/packages/tabulator-manager/laravel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![CI Status](https://img.shields.io/badge/CI-Passing-emerald.svg?style=flat-square)](https://github.com/sm-me-dev/tabulator-manager/actions)
-[![Coverage](https://img.shields.io/badge/Coverage-98.8%25-brightgreen.svg?style=flat-square)](https://github.com/sm-me-dev/tabulator-manager)
+[![Coverage](https://img.shields.io/badge/Core_Coverage-97.8%25-brightgreen.svg?style=flat-square)](https://github.com/sm-me-dev/tabulator-manager)
 [![Live Demo](https://img.shields.io/badge/Demo-Live_on_GitHub_Pages-6366f1.svg?style=flat-square)](https://sm-me-dev.github.io/tabulator-manager/)
 
 A modern, production-grade monorepo delivering decoupled, transport-agnostic table state coordination for **Tabulator** and seamless, database-agnostic query processing in **Laravel 11 & 12**.
@@ -47,8 +47,8 @@ flowchart LR
 
 - **[`@tabulator-manager/core`](file:///home/sm-me/Codes/Typescript/tabulator-manager/packages/core)**: Framework-independent TypeScript core providing non-destructive per-table URL state synchronization (`tm[tableId][...]`), strict Jalali date parsing with Persian digits normalization, and a clean Tabulator mount controller. Bundled as ESM, CJS, and IIFE with clean `.d.ts` declarations.
 - **[`tabulator-manager/laravel`](file:///home/sm-me/Codes/Typescript/tabulator-manager/packages/laravel)**: Database-agnostic Eloquent query pipeline, strongly typed request DTO parsing, strict column allowlisting, and unified presenters for Blade, Inertia.js, and REST APIs.
-- **[`apps/demo`](file:///home/sm-me/Codes/Typescript/tabulator-manager/apps/demo)**: Interactive Linear/Raycast dark-mode preview app with instant Mock Service Worker (MSW) fallback and Render backend cold-start resilience.
-- **[`apps/laravel-demo`](file:///home/sm-me/Codes/Typescript/tabulator-manager/apps/laravel-demo)**: Dockerized Laravel 12 API service tailored for Render Free deployment.
+- **[`apps/demo`](file:///home/sm-me/Codes/Typescript/tabulator-manager/apps/demo)**: Interactive Feature Explorer with instant Mock Service Worker (MSW) default transport and live backend toggle (`https://tabulator-manager.onrender.com`).
+- **[`apps/laravel-demo`](file:///home/sm-me/Codes/Typescript/tabulator-manager/apps/laravel-demo)**: Dockerized Laravel 12 API service deployed to `https://tabulator-manager.onrender.com` (via root [`render.yaml`](file:///home/sm-me/Codes/Typescript/tabulator-manager/render.yaml)).
 
 ---
 
@@ -85,49 +85,30 @@ php artisan vendor:publish --tag=tabulator-manager-config
 
 ```typescript
 import { TabulatorFull as Tabulator } from "tabulator-tables";
-import { mountTable, UrlStateAdapter, readTableState } from "@tabulator-manager/core";
+import "tabulator-tables/dist/css/tabulator.min.css";
+import { createTableManager } from "@tabulator-manager/core";
+import "@tabulator-manager/core/style.css";
 
-// 1. Initialize URL state adapter scoped strictly to "users" table
-const urlAdapter = new UrlStateAdapter("users");
-const initialState = urlAdapter.current();
-
-// 2. Mount table instance with authoritative server-side pagination
-const table = mountTable({
+// Full lifecycle wrapper: URL state, header/modal filters, badges, Jalali picker, card layout, retry & edits
+const manager = createTableManager({
   element: "#users-table",
+  tableId: "users",
   Tabulator,
+  ajaxUrl: "/api/users",
   columns: [
     { title: "ID", field: "id", width: 70 },
-    { title: "Name", field: "name", headerSort: true },
-    { title: "Score", field: "score", headerSort: true },
-    { title: "Status", field: "status" },
+    { title: "Name", field: "name", headerSort: true, headerFilterType: "text" },
+    { title: "Score", field: "score", headerSort: true, headerFilterType: "range_number" },
+    { title: "Status", field: "status", formatter: "lable_status" },
   ],
-  options: {
-    pagination: true,
-    paginationMode: "remote",
-    filterMode: "remote",
-    sortMode: "remote",
-    paginationSize: initialState.size,
-    paginationInitialPage: initialState.page,
-    ajaxURL: "/api/users",
-    ajaxURLGenerator: (url, config, params) => {
-      // Sync Tabulator pagination & sorting to tm[users] query parameters
-      const current = readTableState("users");
-      urlAdapter.update({
-        page: params.page || current.page,
-        size: params.size || current.size,
-        sort: current.sort,
-        filters: current.filters,
-      }, "replace");
-
-      return `/api/users?${window.location.search.replace(/^\?/, "")}`;
-    },
-    ajaxResponse: (url, params, response) => {
-      // Server-side pagination is authoritative
-      return {
-        data: response.data,
-        last_page: response.meta.last_page,
-      };
-    },
+  onCellEdit: async (edit) => {
+    const res = await fetch(`/api/users/${edit.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ field: edit.field, value: edit.value }),
+    });
+    if (!res.ok) throw new Error("Rejected edit");
+    return res.json();
   },
 });
 ```
@@ -234,11 +215,13 @@ Legacy Blade views that relied on `new window.TabulatorManager(selector, url, op
 
 ```html
 <!-- Legacy Plain Script / IIFE Usage -->
-<script src="https://unpkg.com/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" />
+<link rel="stylesheet" href="https://unpkg.com/@tabulator-manager/core/dist/style.css" />
+<script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
 <script src="https://unpkg.com/@tabulator-manager/core/dist/index.global.js"></script>
 
 <script>
-  // Deprecated constructor mapping seamlessly to mountTable:
+  // Deprecated constructor mapping cleanly to createTableManager:
   const table = new window.TabulatorManager("#my-table", "/api/users", {
     data: initialData,
     columns: [
@@ -268,6 +251,7 @@ Legacy Blade views that relied on `new window.TabulatorManager(selector, url, op
 
 ## Documentation Index
 
+- **[Feature Matrix](file:///home/sm-me/Codes/Typescript/tabulator-manager/docs/feature-matrix.md)**: Complete audit & parity matrix (51 rows) linking legacy behaviors, package implementations, live demo sections, and tests.
 - **[API Reference](file:///home/sm-me/Codes/Typescript/tabulator-manager/docs/api-reference.md)**: Exhaustive documentation for all TypeScript classes, functions, and Laravel pipeline components.
 - **[URL State Contract](file:///home/sm-me/Codes/Typescript/tabulator-manager/docs/url-state-contract.md)**: Specification of the `tm[tableId][...]` namespaced state standard and URL parameter preservation.
 - **[Jalali Calendar Guide](file:///home/sm-me/Codes/Typescript/tabulator-manager/docs/jalali-calendar.md)**: Date contracts, range parsing, and Persian digit normalization rules.

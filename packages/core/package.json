@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "license": "MIT",
-  "description": "Transport-agnostic, non-destructive per-table URL state coordinator, Jalali calendar adapter, and Tabulator controller.",
+  "description": "Transport-agnostic, non-destructive per-table URL state coordinator, Jalali calendar adapter & picker, formatters, and Tabulator controller.",
   "author": "Tabulator Manager Contributors",
   "repository": {
     "type": "git",
@@ -29,12 +29,14 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "style": "./dist/style.css",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
-    }
+    },
+    "./style.css": "./dist/style.css"
   },
   "files": [
     "dist",
@@ -60,6 +62,6 @@
     "vitest": "^2.0.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

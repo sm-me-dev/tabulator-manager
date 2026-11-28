@@ -13,8 +13,16 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->string('role');
+            $table->string('department_title')->default('Engineering');
             $table->string('status');
             $table->integer('score');
+            $table->integer('progress')->default(50);
+            $table->boolean('is_verified')->default(true);
+            $table->json('tags')->nullable();
+            $table->string('profile_url')->nullable();
+            $table->string('avatar')->nullable();
+            $table->string('banner')->nullable();
+            $table->text('notes')->nullable();
             $table->string('jalali_date');
             $table->timestamps();
         });

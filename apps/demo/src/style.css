@@ -8,25 +8,21 @@
   }
 }
 
-/* Linear / Raycast Dark Table Overrides for Tabulator */
+/* Dark theme overrides harmonized with @tabulator-manager/core controls & Tabulator */
 .tabulator {
   @apply bg-transparent border border-[#23272f] rounded-lg overflow-hidden text-sm text-gray-300;
 }
 
 .tabulator .tabulator-header {
-  @apply bg-[#14171d] border-b border-[#23272f] text-gray-400 font-medium;
+  @apply bg-[#14171d] border-b border-[#23272f] text-gray-300 font-medium;
 }
 
 .tabulator .tabulator-header .tabulator-col {
-  @apply bg-transparent border-r border-[#23272f]/60 py-2.5 px-3;
+  @apply bg-transparent border-r border-[#23272f]/60 py-2 px-2.5;
 }
 
 .tabulator .tabulator-header .tabulator-col.tabulator-sortable:hover {
-  @apply bg-[#1c2028] text-gray-200;
-}
-
-.tabulator .tabulator-tableholder .tabulator-table {
-  @apply bg-transparent;
+  @apply bg-[#1c2028] text-white;
 }
 
 .tabulator .tabulator-row {
@@ -41,22 +37,95 @@
   @apply bg-[#0d0f14];
 }
 
-.tabulator .tabulator-row.tabulator-row-even:hover {
-  @apply bg-[#171b22] text-white;
+.tabulator .tabulator-row.tabulator-row-selected {
+  @apply bg-indigo-950/50 border-indigo-500/40;
 }
 
 .tabulator .tabulator-cell {
-  @apply py-2.5 px-3 border-r border-[#1e222b]/40;
+  @apply py-2 px-2.5 border-r border-[#1e222b]/40;
 }
 
-.tabulator .tabulator-footer {
-  @apply bg-[#14171d] border-t border-[#23272f] text-gray-400 p-2;
+.tm-toolbar,
+.tm-badges,
+.tm-pagination-bar {
+  @apply bg-[#12151d] border-[#252a38] text-gray-200;
 }
 
-.tabulator .tabulator-footer .tabulator-page {
-  @apply bg-[#1b1f28] border border-[#2b303c] text-gray-300 rounded px-2.5 py-1 mx-0.5 hover:bg-indigo-600 hover:text-white transition-colors;
+.tm-input,
+.tm-select,
+.tm-btn,
+.tm-page-btn {
+  @apply bg-[#181c26] border border-[#2d3344] text-gray-200;
 }
 
-.tabulator .tabulator-footer .tabulator-page.active {
-  @apply bg-indigo-600 border-indigo-500 text-white font-medium;
+.tm-btn-primary {
+  @apply bg-indigo-600 border-indigo-500 text-white hover:bg-indigo-500;
+}
+
+.tm-btn-success {
+  @apply bg-emerald-600 border-emerald-500 text-white hover:bg-emerald-500;
+}
+
+.tm-btn-warning {
+  @apply bg-amber-600 border-amber-500 text-white hover:bg-amber-500;
+}
+
+.tm-btn-danger {
+  @apply bg-rose-600 border-rose-500 text-white hover:bg-rose-500;
+}
+
+.tm-btn-info {
+  @apply bg-sky-600 border-sky-500 text-white hover:bg-sky-500;
+}
+
+.tm-modal-card,
+.tm-jalali-calendar {
+  @apply bg-[#131620] border border-[#2c3244] text-gray-100;
+}
+
+.tm-badge-chip {
+  @apply bg-[#1d2230] border-[#31384d] text-indigo-200;
+}
+
+.tabulator .tabulator-row .collapse-row {
+  @apply bg-[#12151f] border border-[#252a38] text-gray-200 rounded-lg p-3 my-1;
+}
+
+.badge.bg-success {
+  @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40;
+}
+.badge.bg-danger {
+  @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40;
+}
+.badge.bg-warning {
+  @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40;
+}
+.badge.bg-info {
+  @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40;
+}
+.badge.bg-primary {
+  @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40;
+}
+.badge.bg-secondary,
+.badge.bg-dark {
+  @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-600/30 text-slate-300 border border-slate-500/40;
+}
+
+.progress.tabulator-progress {
+  @apply relative w-full h-4 bg-[#1c2130] rounded overflow-hidden flex items-center;
+}
+.progress-bar.tabulator-progress-bar {
+  @apply h-full transition-all duration-200;
+}
+.progress-bar.bg-success {
+  @apply bg-emerald-600;
+}
+.progress-bar.bg-warning {
+  @apply bg-amber-500;
+}
+.progress-bar.bg-danger {
+  @apply bg-rose-600;
+}
+.tabulator-progress-legend {
+  @apply absolute inset-0 flex items-center justify-center text-[10px] font-mono text-gray-100;
 }

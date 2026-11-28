@@ -64,6 +64,13 @@
       "pestphp/pest-plugin": true
     }
   },
+  "archive": {
+    "exclude": [
+      "/vendor",
+      "/composer.lock",
+      "/.phpunit.result.cache"
+    ]
+  },
   "minimum-stability": "dev",
   "prefer-stable": true
 }

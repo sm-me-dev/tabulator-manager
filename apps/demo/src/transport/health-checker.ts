@@ -7,6 +7,7 @@ export interface TransportState {
   renderUrl: string;
   lastChecked: Date | null;
   responseTimeMs: number | null;
+  lastError: string | null;
 }
 
 export class TransportCoordinator {
@@ -16,16 +17,16 @@ export class TransportCoordinator {
   private isChecking = false;
 
   constructor(renderUrl?: string) {
-    const urlFromQuery = typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("backend")
-      : null;
+    const urlFromQuery =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("backend") : null;
 
     this.state = {
       status: "waking",
       dataSource: "mock",
-      renderUrl: urlFromQuery || renderUrl || "https://tabulator-manager-api.onrender.com",
+      renderUrl: (urlFromQuery || renderUrl || "https://tabulator-manager.onrender.com").replace(/\/+$/, ""),
       lastChecked: null,
       responseTimeMs: null,
+      lastError: null,
     };
   }
 
@@ -36,15 +37,22 @@ export class TransportCoordinator {
   subscribe(listener: (s: TransportState) => void): () => void {
     this.listeners.add(listener);
     listener(this.getState());
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   setRenderUrl(url: string): void {
-    this.state.renderUrl = url.trim().replace(/\/+$/, "");
-    this.checkHealth();
+    const trimmed = url.trim().replace(/\/+$/, "");
+    if (!trimmed) return;
+    this.state.renderUrl = trimmed;
+    this.state.status = "waking";
+    this.emit();
+    void this.checkHealth();
   }
 
   setDataSource(source: DataSource): void {
+    if (this.state.dataSource === source) return;
     this.state.dataSource = source;
     this.emit();
   }
@@ -58,8 +66,6 @@ export class TransportCoordinator {
     if (this.state.dataSource === "live") {
       return `${this.state.renderUrl}${cleanPath}`;
     }
-    // Mock mode must stay inside the MSW service-worker scope, which is the
-    // Vite base (e.g. "/tabulator-manager/" on GitHub Pages), not the origin root.
     const base = (import.meta.env?.BASE_URL ?? "/").replace(/\/+$/, "");
     return `${base}${cleanPath}`;
   }
@@ -76,7 +82,6 @@ export class TransportCoordinator {
     const healthUrl = `${this.state.renderUrl}/api/health`;
 
     try {
-      // Fast probe with strict 2.5s timeout as required
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 2500);
 
@@ -93,44 +98,52 @@ export class TransportCoordinator {
 
       if (response.ok) {
         this.state.status = "live_active";
+        this.state.lastError = null;
         this.emit();
-        this.schedulePoll(30000); // Relaxed polling when healthy
+        this.schedulePoll(30000);
         this.isChecking = false;
         return true;
-      } else {
-        throw new Error(`HTTP ${response.status}`);
       }
-    } catch {
-      // Backend asleep or slow to wake up
-      this.state.status = "waking";
+
+      this.state.status = "offline";
+      this.state.lastError = `HTTP ${response.status}`;
+      this.emit();
+      this.schedulePoll(10000);
+      this.isChecking = false;
+      return false;
+    } catch (err) {
       this.state.lastChecked = new Date();
       this.state.responseTimeMs = null;
+      this.state.status = "waking";
+      this.state.lastError = err instanceof Error ? err.message : "Unreachable";
       this.emit();
-      this.schedulePoll(9000); // Fast 8-10s polling while server is waking up
+      this.schedulePoll(10000);
       this.isChecking = false;
       return false;
     }
   }
 
-  private schedulePoll(delayMs: number): void {
-    if (this.pollTimer !== null) {
-      window.clearTimeout(this.pollTimer);
-    }
-    this.pollTimer = window.setTimeout(() => {
-      this.checkHealth();
-    }, delayMs);
-  }
-
-  private emit(): void {
-    const current = this.getState();
-    this.listeners.forEach((fn) => fn(current));
-  }
-
   destroy(): void {
     if (this.pollTimer !== null) {
-      window.clearTimeout(this.pollTimer);
+      clearTimeout(this.pollTimer);
       this.pollTimer = null;
     }
     this.listeners.clear();
+  }
+
+  private schedulePoll(ms: number): void {
+    if (this.pollTimer !== null) {
+      clearTimeout(this.pollTimer);
+    }
+    this.pollTimer = window.setTimeout(() => {
+      void this.checkHealth();
+    }, ms);
+  }
+
+  private emit(): void {
+    const snapshot = this.getState();
+    for (const listener of this.listeners) {
+      listener(snapshot);
+    }
   }
 }

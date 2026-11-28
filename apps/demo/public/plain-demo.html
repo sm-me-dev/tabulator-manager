@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tabulator Manager — Plain Script IIFE Demo (No Bundler)</title>
+    <link rel="stylesheet" href="./vendor/tabulator_midnight.min.css" />
+    <link rel="stylesheet" href="./vendor/tabulator-manager.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #0d0f14;
+        color: #e5e7eb;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border: 1px solid #262b36;
+        border-radius: 8px;
+        background: #141720;
+      }
+      .btn {
+        background: #4f46e5;
+        color: #fff;
+        border: 0;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .btn-secondary {
+        background: #1f2430;
+        color: #cbd5e1;
+        border: 1px solid #334155;
+      }
+      code {
+        color: #93c5fd;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <div>
+        <strong>Unbundled Plain-Script / IIFE Execution</strong>
+        <span id="iife-status" style="margin-left:8px; color:#34d399;">Initializing...</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="iife-filter-btn" class="btn">Filter Role = Engineer</button>
+        <button id="iife-reset-btn" class="btn btn-secondary">Reset</button>
+      </div>
+    </div>
+
+    <div id="plain-iife-mount"></div>
+
+    <script src="./vendor/tabulator.min.js"></script>
+    <script src="./vendor/tabulator-manager.global.js"></script>
+    <script>
+      (function () {
+        var rows = [
+          { id: 1, name: "Sarah Chen", role: "Admin", score: 92, active: true },
+          { id: 2, name: "Kaveh Tehrani", role: "Engineer", score: 88, active: true },
+          { id: 3, name: "Elena Rad", role: "Designer", score: 74, active: false },
+          { id: 4, name: "Nima Moradi", role: "Engineer", score: 96, active: true },
+          { id: 5, name: "Roya Miller", role: "QA Analyst", score: 67, active: true }
+        ];
+
+        var instance = new window.TabulatorManager("#plain-iife-mount", "", {
+          tableId: "plain_iife_demo",
+          Tabulator: window.Tabulator,
+          syncUrl: false,
+          persistSession: false,
+          showToolbar: true,
+          showBadges: true,
+          showPagination: true,
+          paginationSize: 3,
+          data: rows,
+          columns: [
+            { title: "#", field: "id", width: 60 },
+            { title: "Name", field: "name", type: "text", formatter: "plaintext" },
+            { title: "Role", field: "role", type: "select", formatter: "plaintext" },
+            { title: "Score", field: "score", type: "range_number", formatter: "progress" },
+            { title: "Verified", field: "active", formatter: "boolean_status", formatterParams: { trueLabel: "Yes", falseLabel: "No" } }
+          ]
+        });
+
+        var hasGlobal = typeof window.TabulatorManager === "function" &&
+          typeof window.TabulatorManager.createTableManager === "function";
+        document.getElementById("iife-status").textContent = hasGlobal
+          ? "window.TabulatorManager active (0 bundler imports)"
+          : "Missing window.TabulatorManager";
+
+        document.getElementById("iife-filter-btn").addEventListener("click", function () {
+          instance.getManager().setState({
+            page: 1,
+            filters: [{ field: "role", operator: "=", value: "Engineer" }]
+          });
+        });
+
+        document.getElementById("iife-reset-btn").addEventListener("click", function () {
+          instance.getManager().reset();
+        });
+
+        window.__plainIifeInstance = instance;
+      })();
+    </script>
+  </body>
+</html>

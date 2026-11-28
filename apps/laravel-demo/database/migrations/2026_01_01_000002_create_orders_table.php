@@ -11,10 +11,20 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->string('order_number')->unique();
+            $table->unsignedBigInteger('user_id')->index();
             $table->string('customer');
+            $table->string('customer_tier')->default('silver');
             $table->integer('amount');
+            $table->integer('completion')->default(50);
             $table->string('status');
+            $table->boolean('is_urgent')->default(false);
+            $table->boolean('locked')->default(false);
+            $table->string('tracking_url')->nullable();
+            $table->string('doc_slug')->nullable();
+            $table->integer('items_count')->default(0);
+            $table->json('tags')->nullable();
             $table->string('order_date');
+            $table->string('ordered_at');
             $table->timestamps();
         });
     }

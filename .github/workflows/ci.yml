@@ -1,8 +1,5 @@
 name: Monorepo Continuous Integration
 
-# Laravel package checks (composer validate, Pest on SQLite/MySQL/PostgreSQL, PHP x Laravel matrix)
-# live in publish-laravel.yml so they are not duplicated here.
-
 on:
   push:
     branches:
@@ -20,38 +17,7 @@ concurrency:
 
 jobs:
   core-quality:
-    name: Core Package Checks
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: TypeScript check
-        run: pnpm --filter @tabulator-manager/core typecheck
-
-      - name: Vitest with coverage thresholds (>=90% lines)
-        run: pnpm --filter @tabulator-manager/core test:coverage
-
-      - name: Build core
-        run: pnpm --filter @tabulator-manager/core build
-
-      - name: Verify npm tarball contents
-        run: pnpm --filter @tabulator-manager/core pack --dry-run
-
-  apps-verification:
-    name: Apps Build & Docker Verification
+    name: Core Package, Packaging & E2E Checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -69,11 +35,68 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build core and demo (GitHub Pages base path)
+      - name: TypeScript & Core Coverage Gate
         run: |
           pnpm --filter @tabulator-manager/core build
-          pnpm --filter demo build
+          pnpm typecheck
+          pnpm test:coverage
+
+      - name: Build Demo under GitHub Pages subpath
+        env:
+          VITE_BASE_PATH: /tabulator-manager/
+        run: |
+          pnpm build:demo
           test -f apps/demo/dist/mockServiceWorker.js
+          test -f apps/demo/dist/plain-demo.html
+          test -f apps/demo/dist/vendor/tabulator-manager.global.js
+
+      - name: Verify npm/pnpm workspace installs & packed tarball smoke tests
+        run: node scripts/verify-packages.mjs --npm-only
+
+      - name: Playwright E2E Suite
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright test --project=chromium
+
+  parity-and-docker:
+    name: Laravel Parity, Composer & Docker Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set up PHP 8.4 & Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Install JS & Laravel demo dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          cd apps/laravel-demo
+          mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+          touch database/database.sqlite
+          composer install --no-interaction --prefer-dist
+          php artisan migrate --force --no-interaction
+          php artisan db:seed --force --no-interaction
+
+      - name: Run Behavioral Parity Suite (MSW Mock vs Live Laravel 12)
+        run: pnpm run test:parity
+
+      - name: Verify Composer package archive & fresh Laravel install
+        run: node scripts/verify-packages.mjs --composer-only
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -84,6 +107,6 @@ jobs:
           context: .
           file: apps/laravel-demo/Dockerfile
           push: false
-          tags: tabulator-manager-api:ci
+          tags: tabulator-manager:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
